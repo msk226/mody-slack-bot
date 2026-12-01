@@ -720,7 +720,7 @@ function buildAgentPrompt({ agentInstructions, requestId, requestedEnvironment, 
     ...(skills.includes('mody-dev-operations')
       ? [`- dev 변경 스킬: ${skillReference('mody-dev-operations')}`]
       : ['- dev 변경 스킬: 이번 요청에서는 쓰지 않는다']),
-    `- 결과 파일 폴더: ${outputDir} (긴 목록·표는 여기에 CSV나 TXT로 저장한다. 봇이 스레드에 첨부한다. 본문에는 건수와 파일 이름만 쓴다)`,
+    `- 결과 파일 폴더: ${outputDir} (요청에 파일·CSV·엑셀·전체 목록 내보내기가 있을 때만 여기에 저장한다. 봇이 스레드에 첨부한다. 그 외에는 파일을 만들지 않고 본문에 요약한다)`,
     '',
     '<slack_request>',
     sanitizeSlackText(text),
