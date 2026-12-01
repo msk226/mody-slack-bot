@@ -96,6 +96,8 @@ const config = {
   agentProvider: process.env.AGENT_PROVIDER ?? 'agy',
   agentFallbackProviders: parseFallbackProviders(process.env.AGENT_FALLBACK_PROVIDERS),
   agyPath: process.env.AGY_PATH ?? path.join(os.homedir(), '.local', 'bin', 'agy'),
+  // 에이전트 실행에만 쓰는 HOME. 비워 두면 봇의 HOME을 그대로 쓴다(scripts/setup-agent-home.sh).
+  agentHome: process.env.AGENT_HOME ?? '',
   claudePath: process.env.CLAUDE_PATH ?? 'claude',
   codexPath: process.env.CODEX_PATH ?? 'codex',
   aiModel: process.env.AI_MODEL ?? 'gemini-4-neon-medium',
@@ -1368,6 +1370,8 @@ async function runAgent(prompt, {
       timeoutMs: timeoutMs > 0 ? timeoutMs + 30_000 : 0,
       env: buildSafeChildEnvironment(process.env, {
         MODY_REPO_PATH: config.repoPath,
+        // 봇 전용 HOME은 MCP 설정만 비워 둔다. 요청마다 Playwright·GitHub·Context7을 띄우지 않게 한다.
+        ...(config.agentHome ? { HOME: config.agentHome } : {}),
       }),
     });
     const answer = result.exitCode === 0 ? adapter.parseOutput(result.stdout) : '';
