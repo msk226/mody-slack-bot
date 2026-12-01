@@ -69,6 +69,8 @@ Slack에서 `@Mody Signal 상태 알려줘`로 실행 중인 작업과 대기 �
 | `AI_EFFORT` | `agy` 추론 강도, `low`·`medium`·`high`·`xhigh`·`max` 중 하나 (`medium`) |
 | `AI_ANALYSIS_TIMEOUT_MS` | 에러 분석·요약 제한 시간. 0은 무제한 (`0`) |
 | `AGY_PATH` | `agy` 실행 파일 경로 (`~/.local/bin/agy`) |
+| `AGENT_HOME` | 에이전트 실행에만 쓰는 HOME. `scripts/setup-agent-home.sh`로 만들며, agy MCP 설정만 비워 요청마다 MCP 서버를 띄우지 않는다. 비우면 봇의 HOME을 쓴다 |
+| `ENABLE_INTENT_ROUTING` | `true`면 요청 의도(데이터 조회·에러 분석·변경·일반)를 먼저 분류해 스킬과 금지 명령을 좁힌다 |
 | `MODY_SKILLS_PATH` | MODY 스킬 폴더 (`~/.codex/skills`) |
 | `AGENT_TIMEOUT_MS` | 멘션 작업 제한 시간 (`1200000`, 20분) |
 | `AGENT_CONCURRENCY` | 동시에 처리할 멘션 작업 수 (`1`) |
