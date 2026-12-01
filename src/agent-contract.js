@@ -44,36 +44,34 @@ export function parseAgentResult(value) {
 }
 
 export function renderAgentResult(result, requestId) {
-  const lines = [
-    result.status === 'failed' ? '*처리 실패*'
-      : result.status === 'needs_input' ? '*추가 확인이 필요합니다*'
-        : '*처리 결과*',
-    result.summary,
-  ];
+  // 결론을 맨 위에 두고, 사실은 굵은 라벨로 한 줄씩 보여준다. 환경은 맨 아래 확인 ID 옆에 둔다.
+  const lines = [];
+  if (result.status === 'failed') {
+    lines.push('*처리하지 못했어요*');
+  } else if (result.status === 'needs_input') {
+    lines.push('*확인이 더 필요해요*');
+  }
+  lines.push(result.summary);
 
   const facts = result.facts
     .filter((fact) => fact && fact.label && fact.value)
-    .slice(0, 12);
-  if (result.environment !== 'none' || facts.length > 0) {
-    lines.push('', '*확인 결과*');
-    if (result.environment !== 'none') {
-      lines.push(`• 환경: ${ENVIRONMENT_LABELS[result.environment] ?? result.environment}`);
-    }
+    .slice(0, 8);
+  if (facts.length > 0) {
+    lines.push('');
     for (const fact of facts) {
-      lines.push(`• ${fact.label}: ${fact.value}`);
+      lines.push(`• *${fact.label}*  ${fact.value}`);
     }
   }
 
   if (result.explanation) {
-    lines.push('', '*판단*', result.explanation);
+    lines.push('', result.explanation);
   }
   if (result.actions.length > 0) {
-    lines.push('', result.status === 'needs_input' ? '*필요한 정보*' : '*다음 조치*');
-    lines.push(...result.actions.slice(0, 6).map((action) => `• ${action}`));
+    lines.push('', result.status === 'needs_input' ? '*필요한 정보*' : '*다음 할 일*');
+    lines.push(...result.actions.slice(0, 5).map((action) => `• ${action}`));
   }
   if (result.warnings.length > 0) {
-    lines.push('', '*참고*');
-    lines.push(...result.warnings.slice(0, 4).map((warning) => `• ${warning}`));
+    lines.push('', ...result.warnings.slice(0, 3).map((warning) => `_참고: ${warning}_`));
   }
 
   // 본문이 길어도 확인 ID는 남긴다.
@@ -81,5 +79,8 @@ export function renderAgentResult(result, requestId) {
   if (body.length > MAX_BODY_LENGTH) {
     body = `${body.slice(0, MAX_BODY_LENGTH)}\n...`;
   }
-  return `${body}\n\n_확인 ID: ${requestId}_`;
+  const environment = result.environment !== 'none'
+    ? `${ENVIRONMENT_LABELS[result.environment] ?? result.environment} · `
+    : '';
+  return `${body}\n\n_${environment}확인 ID: ${requestId}_`;
 }
