@@ -21,9 +21,9 @@ test('renders a consistent Slack response', () => {
   }));
 
   const rendered = renderAgentResult(result, 'MODY-20260920-0001');
-  assert.match(rendered, /\*처리 결과\*/);
-  assert.match(rendered, /환경: 운영/);
-  assert.match(rendered, /확인 ID: MODY-20260920-0001/);
+  assert.ok(rendered.startsWith('회원 상태는 정상입니다.'));
+  assert.match(rendered, /• \*회원\*  1234/);
+  assert.match(rendered, /_운영 · 확인 ID: MODY-20260920-0001_$/);
 });
 
 test('keeps the request id when a long result is cut', () => {
@@ -33,7 +33,7 @@ test('keeps the request id when a long result is cut', () => {
 
   const rendered = renderAgentResult(parseAgentResult(raw), 'MODY-20261020-0001');
   assert.ok(rendered.length < 3000);
-  assert.match(rendered, /\n\.\.\.\n\n_확인 ID: MODY-20261020-0001_$/);
+  assert.match(rendered, /\n\.\.\.\n\n_운영 · 확인 ID: MODY-20261020-0001_$/);
 });
 
 test('환경을 적지 않은 요청은 기본 환경으로 보낸다', () => {
