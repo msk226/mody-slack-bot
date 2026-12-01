@@ -11,7 +11,7 @@ import {
   parseFallbackProviders,
   resolveTaskStrategy,
 } from './agent-cli.js';
-import { inferEnvironment, parseAgentResult, renderAgentResult } from './agent-contract.js';
+import { parseAgentResult, renderAgentResult, resolveRequestEnvironment } from './agent-contract.js';
 import { JobQueue } from './job-queue.js';
 import {
   alertFingerprint,
@@ -98,6 +98,8 @@ const config = {
   agyPath: process.env.AGY_PATH ?? path.join(os.homedir(), '.local', 'bin', 'agy'),
   // 에이전트 실행에만 쓰는 HOME. 비워 두면 봇의 HOME을 그대로 쓴다(scripts/setup-agent-home.sh).
   agentHome: process.env.AGENT_HOME ?? '',
+  // 환경을 적지 않은 요청의 기본 환경. 로컬 봇은 prod로 둔다(DEFAULT_ENVIRONMENT=prod).
+  defaultEnvironment: process.env.DEFAULT_ENVIRONMENT === 'prod' ? 'prod' : 'dev',
   claudePath: process.env.CLAUDE_PATH ?? 'claude',
   codexPath: process.env.CODEX_PATH ?? 'codex',
   aiModel: process.env.AI_MODEL ?? 'gemini-4-neon-medium',
@@ -539,7 +541,10 @@ async function handleAgentRequest(client, event, text) {
   const progressMessage = await upsertThreadReply(client, event, `:확인중: 요청을 접수했습니다.\n_확인 ID: ${requestId}_`);
   await setStatusReaction(client, event, 'received');
   const progress = createProgressUpdater(client, progressMessage);
-  const requestedEnvironment = inferEnvironment(text);
+  const { environment: requestedEnvironment, defaulted: environmentDefaulted } = resolveRequestEnvironment(
+    text,
+    config.defaultEnvironment,
+  );
   const prodAccess = decideProdAccess({
     environment: requestedEnvironment,
     text,
@@ -602,6 +607,7 @@ async function handleAgentRequest(client, event, text) {
         agentInstructions,
         requestId,
         requestedEnvironment,
+        environmentDefaulted,
         prodAccessMode: prodAccess.mode,
         intent: route.intent,
         text,
@@ -699,7 +705,7 @@ function startAgentProgressHeartbeat(progress, requestId, startedAt) {
   }, 30_000);
 }
 
-function buildAgentPrompt({ agentInstructions, requestId, requestedEnvironment, prodAccessMode = 'default', intent = 'general', text, threadContext, outputDir }) {
+function buildAgentPrompt({ agentInstructions, requestId, requestedEnvironment, environmentDefaulted = false, prodAccessMode = 'default', intent = 'general', text, threadContext, outputDir }) {
   const skills = scopeFor(intent).skills;
   return [
     agentInstructions,
@@ -707,7 +713,7 @@ function buildAgentPrompt({ agentInstructions, requestId, requestedEnvironment, 
     '## 이번 실행',
     `- 확인 ID: ${requestId}`,
     `- MODY 저장소: ${config.repoPath}`,
-    `- 요청에 명시된 환경: ${requestedEnvironment}`,
+    `- 요청 환경: ${requestedEnvironment}${environmentDefaulted ? ' (요청에 환경이 없어 기본값 적용)' : ''}`,
     ...buildProdAccessInstructions(prodAccessMode, { queryCommand: PROD_QUERY_COMMAND }),
     ...buildScopeInstructions(intent),
     `- 조회 스킬: ${skillReference('mody-operations')}`,
@@ -958,7 +964,8 @@ async function handlePrivilegedOperation(client, event, text) {
 }
 
 function resolveReadEnvironment(text) {
-  return /(?:prod|prd|운영)/i.test(text) ? 'prod' : 'dev';
+  const { environment } = resolveRequestEnvironment(text, config.defaultEnvironment);
+  return environment === 'dev' ? 'dev' : 'prod';
 }
 
 async function handleDataReadRequest(client, event, text) {

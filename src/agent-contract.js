@@ -18,6 +18,15 @@ export function inferEnvironment(text) {
   return 'none';
 }
 
+// 환경을 적지 않은 요청('none')은 봇 설정의 기본 환경으로 보낸다. 운영 쓰기 제한은 prod-access가 그대로 막는다.
+export function resolveRequestEnvironment(text, defaultEnvironment = 'dev') {
+  const inferred = inferEnvironment(text);
+  if (inferred !== 'none') {
+    return { environment: inferred, defaulted: false };
+  }
+  return { environment: defaultEnvironment === 'prod' ? 'prod' : 'dev', defaulted: true };
+}
+
 export function parseAgentResult(value) {
   const parsed = JSON.parse(value);
   if (!parsed || typeof parsed !== 'object' || typeof parsed.summary !== 'string') {
